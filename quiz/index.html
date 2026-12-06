@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест по лабам — Архитектура, Maven, Node, Развёртывание</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#131a24; --card:#161e2b; --card2:#1c2636;
+    --line:#263244; --text:#e8eef7; --muted:#93a4bb;
+    --accent:#5b8cff; --accent2:#8b5cf6;
+    --ok:#2ecc71; --okbg:rgba(46,204,113,.12);
+    --bad:#ff5c6c; --badbg:rgba(255,92,108,.12);
+    --warn:#ffc857;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(91,140,255,.16), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(139,92,246,.14), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height:1.55;
+    min-height:100vh;
+    padding:22px 14px 60px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+  h1{font-size:1.35rem;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:.9rem;margin:0}
+  .ghost{
+    background:transparent;border:1px solid var(--line);color:var(--text);
+    padding:8px 14px;border-radius:10px;cursor:pointer;font-size:.85rem;white-space:nowrap;
+    transition:.15s;
+  }
+  .ghost:hover{border-color:var(--accent);color:#fff}
+  .card{
+    background:linear-gradient(180deg, var(--card), var(--bg2));
+    border:1px solid var(--line);border-radius:16px;padding:22px;
+    box-shadow:0 12px 40px rgba(0,0,0,.25);
+  }
+  .hidden{display:none !important}
+
+  /* start screen */
+  .start h2{font-size:1.1rem;margin:0 0 6px}
+  .start p.hint{color:var(--muted);font-size:.88rem;margin:0 0 16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--card2);border:1px solid var(--line);color:var(--muted);
+    padding:9px 14px;border-radius:999px;cursor:pointer;font-size:.86rem;
+    transition:.15s;user-select:none;
+  }
+  .chip:hover{border-color:#3d4d66}
+  .chip.on{background:rgba(91,140,255,.14);border-color:var(--accent);color:#dfe9ff}
+  .chip .n{font-size:.75rem;opacity:.75}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .row .label{color:var(--muted);font-size:.86rem;margin-right:4px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{
+    background:transparent;border:0;color:var(--muted);padding:8px 14px;
+    cursor:pointer;font-size:.86rem;transition:.15s;
+  }
+  .seg button.on{background:var(--accent);color:#fff}
+  .primary{
+    width:100%;margin-top:8px;padding:14px;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;font-size:1rem;font-weight:600;letter-spacing:.01em;
+    transition:.15s;
+  }
+  .primary:hover{filter:brightness(1.08)}
+  .primary:disabled{opacity:.4;cursor:not-allowed;filter:none}
+  .best{color:var(--muted);font-size:.82rem;margin-top:12px;text-align:center}
+
+  /* quiz */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:.85rem;color:var(--muted)}
+  .badge{
+    background:rgba(91,140,255,.15);color:#a8c2ff;border:1px solid rgba(91,140,255,.35);
+    padding:3px 10px;border-radius:999px;font-size:.75rem;white-space:nowrap;
+  }
+  .progress{height:6px;background:#1d2736;border-radius:999px;overflow:hidden;margin-bottom:22px}
+  .progress > div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+  .qtext{font-size:1.12rem;font-weight:600;margin:0 0 18px;letter-spacing:-.01em}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    display:flex;gap:12px;align-items:flex-start;text-align:left;
+    background:var(--card2);border:1px solid var(--line);color:var(--text);
+    padding:13px 15px;border-radius:12px;cursor:pointer;font-size:.95rem;
+    transition:.13s;width:100%;font-family:inherit;
+  }
+  .opt:hover:not(.locked){border-color:#40527a;background:#212d40}
+  .opt .k{
+    flex:0 0 26px;height:26px;border-radius:8px;background:#243149;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;
+  }
+  .opt.locked{cursor:default}
+  .opt.correct{border-color:var(--ok);background:var(--okbg)}
+  .opt.correct .k{background:var(--ok);color:#06230f}
+  .opt.wrong{border-color:var(--bad);background:var(--badbg)}
+  .opt.wrong .k{background:var(--bad);color:#2b0408}
+  .opt.dim{opacity:.5}
+  .why{
+    margin-top:16px;border-left:3px solid var(--accent);
+    background:rgba(91,140,255,.07);border-radius:0 12px 12px 0;padding:14px 16px;
+    font-size:.92rem;
+  }
+  .why .head{font-weight:700;margin-bottom:6px}
+  .why.ok .head{color:var(--ok)}
+  .why.bad .head{color:var(--bad)}
+  .why .short{margin-top:10px;color:var(--muted);font-size:.88rem}
+  .why code{background:#0b1220;border:1px solid #22304a;border-radius:5px;padding:1px 6px;font-size:.85em;color:#c9d8ff}
+  .next{
+    margin-top:16px;padding:12px 22px;border:0;border-radius:10px;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:.95rem;font-weight:600;
+  }
+  .next:hover{filter:brightness(1.1)}
+
+  /* results */
+  .score-big{font-size:3rem;font-weight:800;letter-spacing:-.03em;line-height:1;margin:6px 0}
+  .score-big small{font-size:1.1rem;color:var(--muted);font-weight:500}
+  .verdict{font-size:1rem;margin:0 0 18px;color:var(--muted)}
+  .table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:.9rem}
+  .table th,.table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+  .table th{color:var(--muted);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+  .table td:last-child,.table th:last-child{text-align:right}
+  .bar{height:6px;background:#1d2736;border-radius:99px;overflow:hidden;min-width:90px}
+  .bar > div{height:100%;background:var(--ok)}
+  .mistakes{margin-top:8px}
+  .mistake{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--card2)}
+  .mistake .mq{font-weight:600;font-size:.93rem;margin-bottom:6px}
+  .mistake .ma{font-size:.86rem;color:var(--bad);margin-bottom:4px}
+  .mistake .mc{font-size:.86rem;color:var(--ok);margin-bottom:8px}
+  .mistake .mw{font-size:.85rem;color:var(--muted)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .actions button{
+    flex:1;min-width:160px;padding:12px;border-radius:10px;cursor:pointer;font-size:.92rem;
+    border:1px solid var(--line);background:var(--card2);color:var(--text);
+  }
+  .actions button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .actions button:hover{filter:brightness(1.1)}
+
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(5,8,14,.78);backdrop-filter:blur(4px);
+    display:flex;align-items:flex-start;justify-content:center;padding:30px 14px;z-index:50;
+    overflow:auto;
+  }
+  .modal{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:760px;width:100%;padding:24px;position:relative;
+  }
+  .modal h2{margin:0 0 4px;font-size:1.15rem}
+  .modal .close{position:absolute;top:14px;right:14px;background:transparent;border:0;color:var(--muted);font-size:1.5rem;cursor:pointer;line-height:1}
+  .modal h3{margin:20px 0 6px;font-size:.95rem;color:#a8c2ff}
+  .modal ul{margin:0;padding-left:20px;font-size:.9rem}
+  .modal li{margin-bottom:5px;color:#c6d3e6}
+  .modal .answer-box{
+    background:rgba(46,204,113,.09);border:1px solid rgba(46,204,113,.35);
+    border-radius:12px;padding:14px 16px;margin-top:14px;font-size:.92rem;
+  }
+  .modal .answer-box b{color:#8ff0b4}
+
+  @media(max-width:560px){
+    body{padding:14px 10px 40px}
+    .card{padding:16px}
+    .qtext{font-size:1rem}
+    .score-big{font-size:2.4rem}
+    header{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎓 Тест по лабораторным</h1>
+      <p class="sub">Архитектура · Maven и логирование · Node/NPM/ESLint · Развёртывание ИС</p>
+    </div>
+    <button class="ghost" id="cheatBtn">📘 Шпаргалка</button>
+  </header>
+
+  <!-- START -->
+  <section class="card start" id="startScreen">
+    <h2>Выбери темы</h2>
+    <p class="hint">Вопросы сформулированы так, как их может задать преподаватель на защите. После каждого ответа — подробное объяснение простыми словами и короткая формулировка для ответа вслух.</p>
+    <div class="chips" id="chips"></div>
+
+    <div class="row">
+      <span class="label">Сколько вопросов:</span>
+      <div class="seg" id="countSeg">
+        <button data-c="10" class="on">10</button>
+        <button data-c="20">20</button>
+        <button data-c="0">Все</button>
+      </div>
+    </div>
+
+    <button class="primary" id="startBtn">Начать тест</button>
+    <p class="best" id="bestLine"></p>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="card hidden" id="quizScreen">
+    <div class="topbar">
+      <span id="qCounter">Вопрос 1 из 10</span>
+      <span id="qScore">✓ 0</span>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <span class="badge" id="qTopic">Тема</span>
+    <h2 class="qtext" id="qText"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="why hidden" id="whyBox"></div>
+    <button class="next hidden" id="nextBtn">Дальше →</button>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="card hidden" id="resultScreen">
+    <h2 style="margin:0 0 4px">Результат</h2>
+    <div class="score-big" id="scoreBig">0%</div>
+    <p class="verdict" id="verdict"></p>
+    <table class="table" id="topicTable"></table>
+    <div id="mistakesWrap"></div>
+    <div class="actions">
+      <button class="main" id="againBtn">Пройти заново</button>
+      <button id="wrongBtn">Повторить ошибки</button>
+      <button id="homeBtn">Выбрать темы</button>
+    </div>
+  </section>
+</div>
+
+<!-- CHEAT SHEET -->
+<div class="overlay hidden" id="cheatOverlay">
+  <div class="modal">
+    <button class="close" id="cheatClose">×</button>
+    <h2>📘 Шпаргалка перед защитой</h2>
+    <p class="sub" style="margin:0">Самое главное по каждой лабе — можно перечитать за 5 минут.</p>
+
+    <h3>1. Архитектура (MVC + UML)</h3>
+    <ul>
+      <li><b>MVC:</b> Model — данные и бизнес-правила; View — отображение; Controller — принимает ввод и связывает модель с представлением.</li>
+      <li><b>Зачем:</b> менять интерфейс, не трогая логику; тестировать части отдельно; параллельная разработка.</li>
+      <li><b>Диаграмма классов:</b> классы, атрибуты, методы, видимость (<code>+</code> public, <code>-</code> private, <code>#</code> protected), связи.</li>
+      <li><b>Связи:</b> ассоциация, агрегация (пустой ромб — часть живёт отдельно), композиция (закрашенный ромб — часть умирает с целым), наследование, зависимость, реализация.</li>
+      <li><b>Компонентная:</b> крупные модули и их интерфейсы (provided/required) — view, controller, service, repository.</li>
+      <li><b>Развёртывание:</b> узлы (браузер, сервер приложений, СУБД) + артефакты (jar, war, статика) на них + протоколы связи.</li>
+      <li><b>Согласованность:</b> одинаковые имена на всех трёх диаграммах, ни один компонент не «теряется» и не появляется из ниоткуда.</li>
+    </ul>
+
+    <h3>2. Maven и логирование</h3>
+    <ul>
+      <li><b>Maven</b> — сборка + зависимости + жизненный цикл, всё описывается в <code>pom.xml</code>.</li>
+      <li><b>Цикл:</b> validate → compile → test → package → verify → install → deploy.</li>
+      <li><b>Зависимости</b> качаются в локальный репозиторий <code>~/.m2/repository</code>, потом из центрального.</li>
+      <li><b>Scope:</b> compile (по умолчанию), provided, runtime, <b>test</b> (в jar не попадает).</li>
+      <li><b>Профиль</b> — набор настроек под окружение: <code>development</code> (activeByDefault) и <code>file_log</code>. Включается <code>mvn package -Pfile_log</code>; при этом профиль по умолчанию отключается.</li>
+      <li><b>Filtering</b> — Maven подставляет <code>${appender-name}</code> в <code>log4j2.xml</code> при сборке (нужно <code>&lt;filtering&gt;true&lt;/filtering&gt;</code>).</li>
+      <li><b>Log4j2:</b> уровни TRACE &lt; DEBUG &lt; INFO &lt; WARN &lt; ERROR &lt; FATAL; appender = куда писать (Console, RollingFile).</li>
+      <li><b>Assembly plugin</b> + <code>jar-with-dependencies</code> + <code>mainClass</code> = исполняемый fat jar, запускается <code>java -jar</code>.</li>
+    </ul>
+
+    <h3>3. Node / NPM / ESLint / Prettier</h3>
+    <ul>
+      <li><b>npm</b> — пакетный менеджер; <code>package.json</code> — манифест, <code>node_modules</code> — установленные пакеты, <code>package-lock.json</code> — точные версии.</li>
+      <li><b>dependencies</b> — нужны в рантайме; <b>devDependencies</b> — только для разработки (eslint, prettier).</li>
+      <li><b>CRA</b> — генератор React-проекта, прячет webpack/babel; <code>npm start</code> — dev-сервер на 3000.</li>
+      <li><b>Имя папки</b> не должно начинаться с большой буквы — npm требует lowercase.</li>
+      <li><b>ESLint</b> — ищет ошибки и нарушения правил; <b>Prettier</b> — только форматирует. <code>eslint-config-prettier</code> отключает конфликтующие правила.</li>
+      <li><b>Версии</b> откатывали, потому что CRA не поддерживал ESLint 8.</li>
+      <li><b>Автоформат:</b> <code>editor.formatOnSave</code> + <code>source.fixAll.eslint</code>.</li>
+    </ul>
+
+    <h3>4. Развёртывание ИС</h3>
+    <ul>
+      <li><b>dev/prod профили</b> — разные порты, БД, логи: <code>application-dev.properties</code>, <code>application-prod.properties</code>.</li>
+      <li><b>Lombok + Java 18:</b> старая версия lombok не умеет в новый JDK → обновить lombok или взять JDK 17/11.</li>
+      <li><b>Порт 8080 занят:</b> сменить <code>server.port=8081</code> или завершить процесс.</li>
+      <li><b>proxy.conf.json</b> — dev-сервер Angular проксирует <code>/api</code> на backend, обходит CORS.</li>
+      <li><b>ng build --configuration production</b> — минифицированная сборка в <code>dist/</code>; выкладывается на nginx/Apache с fallback на <code>index.html</code>.</li>
+      <li><b>Сборка ≠ развёртывание:</b> сборка создаёт артефакт, развёртывание размещает и настраивает его в среде.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const TOPICS = {
+  arch:   { name: "Архитектура (MVC, UML)", short: "Архитектура" },
+  maven:  { name: "Maven + логирование",    short: "Maven" },
+  node:   { name: "Node / NPM / ESLint",    short: "Node" },
+  deploy: { name: "Развёртывание ИС",       short: "Развёртывание" },
+  common: { name: "Защита и инструменты",   short: "Защита" }
+};
+
+const DATA = [
+  /* ================= АРХИТЕКТУРА ================= */
+  { t:"arch", q:"Что такое MVC и зачем этот шаблон применяют?",
+    o:["Паттерн разделения приложения на Модель, Представление и Контроллер, чтобы логика, интерфейс и обработка запросов были независимы",
+       "Библиотека Java для работы с базами данных",
+       "Способ сборки проекта в Maven",
+       "Протокол обмена данными между клиентом и сервером"],
+    a:0,
+    w:"MVC — это архитектурный шаблон, а не библиотека. Model хранит данные и бизнес-правила, View отвечает только за отображение, Controller принимает ввод пользователя и связывает модель с представлением. Выгода: интерфейс можно менять, не переписывая логику, а части системы тестируются отдельно.",
+    s:"MVC — разделение на данные/логику, отображение и обработку запросов, чтобы части системы не были связаны." },
+
+  { t:"arch", q:"Что из перечисленного относится к Model?",
+    o:["Сущности, бизнес-правила и работа с данными",
+       "HTML-шаблоны страниц",
+       "Обработчик HTTP-запросов",
+       "CSS-стили и вёрстка"],
+    a:0,
+    w:"Model — это «мозг» приложения: классы-сущности, проверки, расчёты и доступ к базе данных. Model ничего не знает о том, как её показывают. HTML и CSS — это View, обработка запросов — Controller.",
+    s:"Model — данные, правила и доступ к БД; про интерфейс она ничего не знает." },
+
+  { t:"arch", q:"Чем занимается Controller?",
+    o:["Принимает запрос пользователя, вызывает нужные методы модели и выбирает представление для ответа",
+       "Хранит все данные приложения в базе",
+       "Отвечает только за внешний вид страницы",
+       "Собирает проект и запускает тесты"],
+    a:0,
+    w:"Controller — «диспетчер»: получает запрос, разбирает параметры, вызывает модель, а потом передаёт результат в View. Важно: бизнес-логику в контроллер не пихают, иначе он превращается в «толстый контроллер» и теряется весь смысл MVC.",
+    s:"Контроллер принимает запрос, дёргает модель и выбирает представление." },
+
+  { t:"arch", q:"Может ли View в классическом MVC напрямую обращаться к базе данных?",
+    o:["Нет, View получает уже готовые данные от контроллера или модели",
+       "Да, так быстрее и проще",
+       "Да, но только для чтения",
+       "Только если используется Java"],
+    a:0,
+    w:"View — это только отображение. Если она начнёт ходить в БД, появится дублирование логики и жёсткая связь: поменять шаблон без знания SQL станет невозможно. Данные во View приходят подготовленными.",
+    s:"Нет, View только показывает то, что ей передали." },
+
+  { t:"arch", q:"Что показывает диаграмма классов?",
+    o:["Классы, их атрибуты, методы и связи между ними",
+       "Последовательность запросов во времени",
+       "Серверы и размещённые на них файлы",
+       "Только таблицы базы данных"],
+    a:0,
+    w:"Диаграмма классов — статическая структура: прямоугольники-классы с полями и методами, между ними связи (ассоциация, агрегация, композиция, наследование, зависимость). Видимость обозначается знаками + public, - private, # protected, ~ package.",
+    s:"Классы с полями и методами плюс типы связей между ними." },
+
+  { t:"arch", q:"Чем композиция отличается от агрегации?",
+    o:["При композиции часть не может существовать без целого, при агрегации — может",
+       "Это одно и то же, просто разные названия",
+       "Агрегация — это наследование, композиция — реализация интерфейса",
+       "Композиция бывает только между классами одного пакета"],
+    a:0,
+    w:"Композиция — сильная связь: закрашенный ромб, «двигатель является частью автомобиля», при удалении целого части тоже нет. Агрегация — слабая связь: пустой ромб, «студент входит в группу», но студент существует и без группы.",
+    s:"Композиция — часть умирает вместе с целым, агрегация — часть может жить отдельно." },
+
+  { t:"arch", q:"Что означает запись 1..* на конце линии связи?",
+    o:["Со стороны этого класса в связи участвует один или много объектов",
+       "Связь работает только один раз",
+       "Класс имеет ровно один метод",
+       "Версия класса — от 1 до многих"],
+    a:0,
+    w:"Это кратность (multiplicity): сколько объектов одного класса связано с одним объектом другого. Примеры: 1 — ровно один, 0..1 — ноль или один, 1..* — один или больше, * — любое количество.",
+    s:"Кратность: один или много объектов с этой стороны связи." },
+
+  { t:"arch", q:"Что показывает диаграмма компонентов?",
+    o:["Крупные модули системы и интерфейсы, через которые они взаимодействуют",
+       "Поля и методы отдельных классов",
+       "Расписание работы серверов",
+       "Схему базы данных с внешними ключами"],
+    a:0,
+    w:"Компонентная диаграмма работает на уровень выше классов: компоненты (view, controller, service, repository) и их интерфейсы — provided (что компонент даёт) и required (что ему нужно). По ней видно, из каких крупных блоков собрана система.",
+    s:"Крупные модули и их интерфейсы: кто что предоставляет и кто что требует." },
+
+  { t:"arch", q:"Что обязательно присутствует на диаграмме развёртывания?",
+    o:["Узлы (устройства или серверы) и артефакты, размещённые на них",
+       "Только классы предметной области",
+       "Только пользовательские сценарии",
+       "Только диаграмма вариантов использования"],
+    a:0,
+    w:"Диаграмма развёртывания отвечает на вопрос «где это работает»: узлы (браузер клиента, сервер приложений, сервер БД) и артефакты внутри них (jar, war, статические файлы). Линии между узлами подписывают протоколом: HTTP, HTTPS, JDBC.",
+    s:"Узлы и развёрнутые на них артефакты, связи с протоколами." },
+
+  { t:"arch", q:"Почему jar-файл на диаграмме развёртывания рисуют внутри узла, а не рядом?",
+    o:["Узел — это среда выполнения, а артефакт на нём развёрнут",
+       "Так принято только в Visual Studio",
+       "Потому что jar нельзя нарисовать отдельно",
+       "Это означает, что jar является классом"],
+    a:0,
+    w:"Вложенность показывает физическое размещение: артефакт находится внутри среды выполнения. Например, app.jar внутри узла «Сервер приложений (JRE 17)». Если нарисовать рядом, теряется смысл — непонятно, где именно он работает.",
+    s:"Вложенность = артефакт развёрнут на этом узле." },
+
+  { t:"arch", q:"Что значит «диаграммы согласованы между собой»?",
+    o:["Имена и связи на диаграммах классов, компонентов и развёртывания не противоречат друг другу",
+       "Все диаграммы нарисованы в одном цвете",
+       "Диаграммы сохранены в одном файле",
+       "На каждой диаграмме одинаковое число блоков"],
+    a:0,
+    w:"Согласованность — это когда класс User есть и в модели, и в компоненте repository, и его артефакт присутствует на deployment. Ни один компонент не появляется из ниоткуда и не исчезает. Имена одинаковые, связи не противоречат друг другу.",
+    s:"Одни и те же сущности и имена прослеживаются на всех трёх диаграммах." },
+
+  { t:"arch", q:"В веб-приложении, построенном на MVC, где обычно находится View?",
+    o:["На клиенте (в браузере), а контроллер и модель — на сервере",
+       "Все три части всегда на клиенте",
+       "Все три части всегда в одном классе",
+       "View находится в базе данных"],
+    a:0,
+    w:"В вебе View — это HTML/CSS/JS, который выполняется в браузере, а Controller и Model — на сервере. Поэтому граница между клиентом и сервером на диаграмме компонентов проходит именно между View и Controller.",
+    s:"View на клиенте, Controller и Model на сервере." },
+
+  { t:"arch", q:"MVC и трёхслойная архитектура — это одно и то же?",
+    o:["Нет: MVC про взаимодействие с пользователем, а слои — про разделение всей системы на представление, бизнес-логику и данные; их часто совмещают",
+       "Да, это полные синонимы",
+       "Нет, MVC используется только в Java",
+       "Да, но только для мобильных приложений"],
+    a:0,
+    w:"Трёхслойка (presentation / business / data) — общая архитектура системы. MVC — конкретный шаблон организации слоя представления. На практике Controller живёт в presentation, Model — в business и data. Поэтому на защите корректно говорить: «MVC вписан в трёхслойную архитектуру».",
+    s:"MVC — про UI, слои — про всю систему; обычно MVC встраивают в трёхслойку." },
+
+  /* ================= MAVEN ================= */
+  { t:"maven", q:"Что такое Maven и какую задачу он решает?",
+    o:["Инструмент сборки и управления зависимостями: описывает проект в pom.xml и собирает артефакты по стандартному циклу",
+       "Редактор кода для Java",
+       "Сервер приложений, на котором запускается jar",
+       "Библиотека для логирования"],
+    a:0,
+    w:"Maven берёт на себя компиляцию, тесты, упаковку и скачивание библиотек. Всё описывается декларативно в pom.xml, а не скриптами. Благодаря этому проект собирается одинаково на любой машине командой mvn package.",
+    s:"Maven — сборка и зависимости по описанию в pom.xml." },
+
+  { t:"maven", q:"Что такое pom.xml?",
+    o:["Описание проекта: координаты, зависимости, плагины, профили и настройки сборки",
+       "Файл с исходным кодом главного класса",
+       "Скомпилированный jar-файл",
+       "Конфигурация сервера Tomcat"],
+    a:0,
+    w:"POM (Project Object Model) — сердце Maven-проекта. В нём есть координаты groupId, artifactId, version, список зависимостей, плагины и профили. По этому файлу IDE и Maven понимают, что за проект и как его собирать.",
+    s:"POM — паспорт проекта: координаты, зависимости, плагины, профили." },
+
+  { t:"maven", q:"Что делает команда mvn archetype:generate?",
+    o:["Создаёт структуру нового проекта по шаблону (archetype)",
+       "Удаляет папку target",
+       "Запускает приложение",
+       "Публикует проект на GitHub"],
+    a:0,
+    w:"Archetype — это шаблон проекта. Команда в интерактивном режиме спрашивает groupId, artifactId и создаёт готовую структуру src/main/java, src/test/java и pom.xml. В лабе использовался maven-archetype-quickstart.",
+    s:"Генерирует скелет проекта по шаблону." },
+
+  { t:"maven", q:"Что делает mvn package?",
+    o:["Компилирует код, прогоняет тесты и упаковывает результат в jar в папке target",
+       "Только скачивает зависимости",
+       "Устанавливает jar в локальный репозиторий ~/.m2",
+       "Запускает приложение на сервере"],
+    a:0,
+    w:"package проходит фазы до упаковки: validate, compile, test, package. Результат появляется в target/. Установка в локальный репозиторий — это уже install, а запуск — java -jar.",
+    s:"package = компиляция + тесты + jar в target." },
+
+  { t:"maven", q:"Где Maven хранит уже скачанные зависимости?",
+    o:["В локальном репозитории ~/.m2/repository",
+       "В папке src/main/resources",
+       "В папке target",
+       "В файле pom.xml"],
+    a:0,
+    w:"Сначала Maven ищет библиотеку в локальном репозитории ~/.m2/repository. Если её там нет — качает из центрального репозитория. Поэтому первая сборка долгая, а последующие быстрые. Удалить папку .m2 — значит заставить качать всё заново.",
+    s:"В локальном ~/.m2/repository, при отсутствии — из центрального." },
+
+  { t:"maven", q:"Что такое транзитивная зависимость?",
+    o:["Зависимость, которую подтягивает другая зависимость",
+       "Зависимость, которая не попала в сборку",
+       "Зависимость только для тестов",
+       "Плагин Maven"],
+    a:0,
+    w:"Например, ты подключил log4j-core, а он сам тянет log4j-api. Это и есть транзитивность. Плюс — не надо описывать всё вручную, минус — возможны конфликты версий; решаются через dependencyManagement или exclusions.",
+    s:"Библиотека, которую тянет другая библиотека." },
+
+  { t:"maven", q:"Какая область видимости (scope) НЕ попадёт в итоговый jar?",
+    o:["test",
+       "compile",
+       "runtime",
+       "Никакая, все попадают"],
+    a:0,
+    w:"scope test нужен только для тестов (JUnit) и в артефакт не включается. compile — по умолчанию и попадает везде, runtime — нужен при запуске, provided — предоставляет среда (например, сервлет-API).",
+    s:"test — только для тестов, в jar не входит." },
+
+  { t:"maven", q:"Зачем в pom.xml настраивают maven-compiler-plugin с source и target 1.8?",
+    o:["Чтобы явно задать версию Java для исходников и байткода, иначе плагин может взять устаревшую по умолчанию",
+       "Чтобы подключить log4j2",
+       "Чтобы создать исполняемый jar",
+       "Чтобы включить профили"],
+    a:0,
+    w:"source задаёт, какой синтаксис Java разрешён, target — версию байткода. Без явной настройки старые версии плагина по умолчанию собирают под Java 1.5/1.6, и современный код не компилируется. Это частая причина ошибок сборки.",
+    s:"Явно фиксируем версию Java для компиляции." },
+
+  { t:"maven", q:"Что такое профиль Maven?",
+    o:["Набор настроек, который включается по условию или командой и меняет сборку под окружение",
+       "Отдельный Java-класс",
+       "Файл с логами",
+       "Тип зависимости"],
+    a:0,
+    w:"Профиль позволяет не держать несколько pom.xml: в нём описывают свойства, зависимости или плагины под конкретную среду. В лабе development активен по умолчанию, а file_log включается вручную.",
+    s:"Профиль — переключаемый набор настроек под окружение." },
+
+  { t:"maven", q:"Как собрать проект с профилем file_log?",
+    o:["mvn package -Pfile_log",
+       "mvn package -Dfile_log",
+       "mvn file_log:package",
+       "mvn package --profile file_log"],
+    a:0,
+    w:"Ключ -P (большая буква) активирует профиль по его id. В нашем pom.xml id профиля — file_log, поэтому команда mvn package -Pfile_log. Можно перечислить несколько: -Pdev,file_log.",
+    s:"mvn package -Pfile_log." },
+
+  { t:"maven", q:"Что произойдёт с профилем development (activeByDefault), если указать -Pfile_log?",
+    o:["Он перестанет действовать, потому что явно указан другой профиль",
+       "Оба профиля будут работать одновременно",
+       "Сборка упадёт с ошибкой",
+       "Ничего не изменится"],
+    a:0,
+    w:"Это важный нюанс: activeByDefault работает только когда не активирован ни один профиль явно. Указал -Pfile_log — профиль по умолчанию отключается. Иначе свойства appender-name конфликтовали бы.",
+    s:"Профиль по умолчанию отключается при явном -P." },
+
+  { t:"maven", q:"Как значение appender-name из профиля попадает в log4j2.xml?",
+    o:["Через filtering ресурсов: Maven подставляет ${appender-name} при сборке",
+       "Log4j2 сам читает pom.xml",
+       "Через переменную окружения Windows",
+       "Никак, значение надо вписать вручную в двух местах"],
+    a:0,
+    w:"В log4j2.xml пишут <AppenderRef ref=\"${appender-name}\"/>, а Maven при копировании ресурсов заменяет ${...} на значение из активного профиля. Для этого в блоке resources включают <filtering>true</filtering>. Получается один шаблон конфига на два режима.",
+    s:"Maven фильтрует ресурсы и подставляет значение свойства в ${appender-name}." },
+
+  { t:"maven", q:"Собрал проект, а в log4j2.xml внутри jar осталось ${appender-name}. В чём причина?",
+    o:["Не включён filtering ресурсов в pom.xml",
+       "Забыли импортировать Logger",
+       "Не активирован Git",
+       "Слишком высокий уровень логирования"],
+    a:0,
+    w:"Без <filtering>true</filtering> Maven просто копирует файл как есть, не подставляя свойства. Нужно настроить maven-resources-plugin (или блок resources) на фильтрацию src/main/resources. После этого пересобрать проект.",
+    s:"Не включена фильтрация ресурсов — Maven не подставил свойство." },
+
+  { t:"maven", q:"Перечисли уровни логирования Log4j2 по возрастанию важности.",
+    o:["TRACE → DEBUG → INFO → WARN → ERROR → FATAL",
+       "FATAL → ERROR → WARN → INFO → DEBUG → TRACE",
+       "INFO → DEBUG → ERROR → TRACE → FATAL → WARN",
+       "DEBUG → INFO → TRACE → ERROR → WARN → FATAL"],
+    a:0,
+    w:"Уровень задаёт порог: если стоит INFO, то TRACE и DEBUG не выводятся. Root level=\"all\" в лабе включает всё. isDebugEnabled() проверяют, чтобы не собирать тяжёлую строку, когда debug выключен.",
+    s:"TRACE, DEBUG, INFO, WARN, ERROR, FATAL — от подробного к критичному." },
+
+  { t:"maven", q:"Зачем писать if (logger.isDebugEnabled()) перед logger.debug(...)?",
+    o:["Чтобы не тратить ресурсы на сборку строки, если debug-сообщения всё равно не выводятся",
+       "Иначе проект не скомпилируется",
+       "Чтобы лог попал в файл",
+       "Это требование Log4j2, без него будет ошибка"],
+    a:0,
+    w:"Аргумент вычисляется до вызова метода. Если склеивать большую строку или вызывать дорогой метод, работа выполнится впустую при выключенном debug. Проверка isDebugEnabled() экономит время. Современный вариант — параметризованное логирование: logger.debug(\"x={}\", x).",
+    s:"Экономим ресурсы: не собираем строку, если debug выключен." },
+
+  { t:"maven", q:"Что даёт maven-assembly-plugin с descriptorRef jar-with-dependencies?",
+    o:["Собирает исполняемый jar, внутрь которого упакованы все зависимости, и прописывает Main-Class",
+       "Запускает тесты",
+       "Публикует проект на GitHub",
+       "Создаёт базу данных"],
+    a:0,
+    w:"Обычный jar содержит только свои классы и падает с NoClassDefFoundError. Assembly с jar-with-dependencies кладёт внутрь всё нужное, а mainClass в manifest позволяет запускать java -jar. Это и называется fat jar.",
+    s:"Fat jar: все зависимости внутри плюс Main-Class." },
+
+  { t:"maven", q:"При запуске java -jar появляется ошибка no main manifest attribute. Что делать?",
+    o:["Настроить плагин (assembly или shade), который пропишет Main-Class в MANIFEST.MF",
+       "Запустить через mvn test",
+       "Переустановить Java",
+       "Переименовать jar в .zip"],
+    a:0,
+    w:"JVM не знает, какой класс запускать, потому что в META-INF/MANIFEST.MF нет строки Main-Class. Решение — maven-assembly-plugin с <mainClass> или maven-shade-plugin. После пересборки manifest будет корректным.",
+    s:"Нет Main-Class в manifest — нужен плагин, который его пропишет." },
+
+  { t:"maven", q:"Чем maven-shade-plugin отличается от maven-assembly-plugin?",
+    o:["Shade умеет переименовывать пакеты (relocate) и объединять служебные файлы, assembly просто распаковывает зависимости",
+       "Shade только запускает тесты",
+       "Assembly работает только с Java 8",
+       "Ничем, это одно и то же"],
+    a:0,
+    w:"Оба делают fat jar. Но assembly может создать конфликт, если две библиотеки содержат одинаковый файл. Shade умеет переносить пакеты и сливать META-INF/services, поэтому для сложных проектов его выбирают чаще.",
+    s:"Shade умнее: relocate пакетов и merge служебных файлов." },
+
+  { t:"maven", q:"Что обязательно указать в .gitignore для Maven-проекта?",
+    o:["target/, .classpath, .project, .settings/, *.log, logs/",
+       "src/ и pom.xml",
+       "Только README.md",
+       "Ничего, Maven-проекты не нуждаются в .gitignore"],
+    a:0,
+    w:"target/ — результат сборки, его не коммитят. .classpath, .project, .settings/ — файлы IDE, у каждого разработчика свои. Логи и *.log тоже не место в репозитории. А src/ и pom.xml — наоборот, главное, что нужно хранить.",
+    s:"Не коммитим target/, файлы IDE и логи." },
+
+  /* ================= NODE ================= */
+  { t:"node", q:"Что такое npm?",
+    o:["Пакетный менеджер Node.js: устанавливает библиотеки и запускает скрипты из package.json",
+       "Браузер для тестирования",
+       "Сервер баз данных",
+       "Компилятор Java"],
+    a:0,
+    w:"npm скачивает пакеты в node_modules, ведёт список зависимостей в package.json и позволяет запускать команды через npm run. В лабе через него ставили React-приложение и инструменты ESLint/Prettier.",
+    s:"Менеджер пакетов Node.js." },
+
+  { t:"node", q:"Что хранится в package.json?",
+    o:["Имя и версия проекта, скрипты, зависимости и devDependencies",
+       "Исходный код приложения",
+       "Скомпилированные файлы",
+       "Пароли к базе данных"],
+    a:0,
+    w:"Это манифест проекта. В dependencies — библиотеки для работы приложения, в devDependencies — инструменты разработки, в scripts — команды вроде start и build. Пароли там хранить нельзя.",
+    s:"Манифест: имя, скрипты, зависимости." },
+
+  { t:"node", q:"Чем dependencies отличаются от devDependencies?",
+    o:["dependencies нужны для работы приложения, devDependencies — только для разработки и сборки",
+       "dependencies ставятся глобально, devDependencies локально",
+       "Это одно и то же",
+       "devDependencies нужны только на сервере"],
+    a:0,
+    w:"React попадёт в dependencies, а ESLint, Prettier и тестовые библиотеки — в devDependencies. При установке в production-режиме (npm ci --omit=dev) dev-пакеты не ставятся, образ получается меньше.",
+    s:"dependencies — рантайм, devDependencies — инструменты разработки." },
+
+  { t:"node", q:"Что делает флаг --save-dev при установке пакета?",
+    o:["Записывает пакет в раздел devDependencies",
+       "Устанавливает пакет глобально",
+       "Удаляет пакет",
+       "Сохраняет пакет в отдельную папку"],
+    a:0,
+    w:"npm install eslint --save-dev добавляет запись в devDependencies. В современном npm --save-dev можно сократить до -D. Без флага пакет попадёт в dependencies.",
+    s:"Пишет пакет в devDependencies (сокращённо -D)." },
+
+  { t:"node", q:"Что такое create-react-app?",
+    o:["Генератор React-проекта, который настраивает webpack, Babel и dev-сервер и прячет конфигурацию",
+       "Библиотека для работы с базами данных",
+       "Пакетный менеджер",
+       "Линтер для JavaScript"],
+    a:0,
+    w:"CRA создаёт готовый проект одной командой. Внутри уже настроены сборка, горячая перезагрузка и тесты. Конфигурацию можно увидеть только после eject, поэтому CRA и называют «нулевой конфигурацией».",
+    s:"Генератор React-проекта со скрытой настройкой сборки." },
+
+  { t:"node", q:"Почему после npm start приложение открывается на localhost:3000?",
+    o:["Это dev-сервер create-react-app, у него порт 3000 по умолчанию",
+       "Это порт базы данных",
+       "Это порт Maven",
+       "Порт задан в pom.xml"],
+    a:0,
+    w:"npm start запускает webpack-dev-server на 3000. Он собирает проект в памяти и обновляет страницу при изменениях. Порт можно изменить переменной PORT, но по умолчанию — 3000.",
+    s:"Dev-сервер CRA по умолчанию слушает 3000." },
+
+  { t:"node", q:"Почему create-react-app выдаёт ошибку, если папка проекта начинается с большой буквы?",
+    o:["npm требует, чтобы имя пакета было в нижнем регистре",
+       "Windows не поддерживает большие буквы",
+       "React работает только с короткими именами",
+       "Это ошибка прав доступа"],
+    a:0,
+    w:"Имя пакета в package.json должно соответствовать правилам npm: только строчные буквы, цифры, дефис и подчёркивание. CRA берёт имя из папки, поэтому MyApp вызывает ошибку. Решение — переименовать папку в my-app.",
+    s:"Имя npm-пакета должно быть в нижнем регистре." },
+
+  { t:"node", q:"Зачем выполняют npm config set proxy http://...?",
+    o:["Чтобы npm скачивал пакеты через корпоративный прокси",
+       "Чтобы ускорить браузер",
+       "Чтобы создать локальный сервер",
+       "Чтобы отключить интернет"],
+    a:0,
+    w:"В корпоративной сети прямой доступ закрыт, поэтому npm направляют через прокси. В строке встречаются кодировки: %5C — это обратный слэш, %20 — пробел. Настройка сохраняется в .npmrc.",
+    s:"Настраивает прокси для скачивания пакетов." },
+
+  { t:"node", q:"Что делает npm config set strict-ssl false и чем это рискованно?",
+    o:["Отключает проверку SSL-сертификата; это небезопасно, потому что трафик можно перехватить",
+       "Ускоряет установку в два раза",
+       "Включает шифрование",
+       "Удаляет node_modules"],
+    a:0,
+    w:"Так делают, если прокси использует самоподписанный сертификат и npm ругается на него. Но проверка сертификата — защита от подмены пакетов. Правильнее добавить сертификат прокси в доверенные, а не отключать проверку навсегда.",
+    s:"Отключает проверку сертификата — небезопасно." },
+
+  { t:"node", q:"Что такое ESLint?",
+    o:["Статический анализатор кода, который находит ошибки и нарушения правил стиля",
+       "Инструмент форматирования кода",
+       "Сборщик проекта",
+       "Пакетный менеджер"],
+    a:0,
+    w:"ESLint читает код без запуска и подсвечивает проблемы: неиспользуемые переменные, забытые зависимости в useEffect, нарушения Airbnb-стиля. Настраивается через .eslintrc.js: extends, plugins, rules, env.",
+    s:"Линтер: ищет ошибки и нарушения правил." },
+
+  { t:"node", q:"Чем Prettier отличается от ESLint?",
+    o:["Prettier только форматирует код, а ESLint проверяет логику и правила",
+       "Prettier ищет ошибки, ESLint форматирует",
+       "Это одно и то же",
+       "Prettier работает только с Java"],
+    a:0,
+    w:"Prettier не анализирует смысл — он приводит отступы, кавычки и переносы к единому виду. ESLint отвечает за качество и правила. Чтобы они не спорили, подключают eslint-config-prettier: он выключает конфликтующие правила ESLint.",
+    s:"Prettier форматирует, ESLint проверяет правила." },
+
+  { t:"node", q:"Зачем нужен eslint-config-prettier?",
+    o:["Он отключает правила ESLint, которые конфликтуют с форматированием Prettier",
+       "Он устанавливает Prettier",
+       "Он ускоряет ESLint",
+       "Он собирает проект"],
+    a:0,
+    w:"ESLint и Prettier могут требовать разного: один — переносить скобку, другой — нет. eslint-config-prettier выключает все стилевые правила ESLint, оставляя форматирование Prettier. Часто вместе с ним берут eslint-plugin-prettier, чтобы Prettier работал как правило ESLint.",
+    s:"Убирает конфликт правил между ESLint и Prettier." },
+
+  { t:"node", q:"Почему из package.json удалили секцию eslintConfig?",
+    o:["Чтобы не было двух конфигураций: использовали отдельный файл .eslintrc.js",
+       "Потому что ESLint её не поддерживает",
+       "Чтобы уменьшить размер проекта",
+       "Из-за ошибки npm"],
+    a:0,
+    w:"CRA по умолчанию кладёт настройки ESLint в package.json. Если рядом создать .eslintrc.js, получится два источника правил, и поведение станет непредсказуемым. Поэтому встроенную секцию удаляют и оставляют один конфиг.",
+    s:"Два конфига конфликтуют — оставили один .eslintrc.js." },
+
+  { t:"node", q:"Почему в лабе откатывали ESLint до версии 7.11.0?",
+    o:["create-react-app в той версии не поддерживал ESLint 8",
+       "Восьмая версия была платной",
+       "Седьмая версия быстрее",
+       "Так требовал Prettier"],
+    a:0,
+    w:"CRA жёстко связан с версией ESLint внутри react-scripts. Восьмая версия ломала запуск, поэтому ставили совместимую 7.11.0 и под неё подбирали версии плагинов. Это типичный конфликт зависимостей.",
+    s:"CRA не поддерживал ESLint 8 — взяли совместимую 7.11." },
+
+  { t:"node", q:"Что даёт связка editor.formatOnSave и source.fixAll.eslint в settings.json?",
+    o:["Файл автоматически форматируется и получает автоисправления ESLint при сохранении",
+       "Проект автоматически публикуется",
+       "Запускаются тесты",
+       "Отключается Prettier"],
+    a:0,
+    w:"formatOnSave запускает форматтер, а source.fixAll.eslint применяет автоисправления линтера. В результате код всегда соответствует стилю и не нужно вручную запускать npm run lint. Важно, чтобы расширение ESLint было включено.",
+    s:"Автоформат и автофиксы при каждом сохранении." },
+
+  /* ================= РАЗВЁРТЫВАНИЕ ================= */
+  { t:"deploy", q:"Что такое развёртывание информационной системы?",
+    o:["Установка и настройка системы в целевой среде, чтобы ей могли пользоваться",
+       "Написание исходного кода",
+       "Проектирование диаграмм",
+       "Написание тестов"],
+    a:0,
+    w:"Развёртывание — это перенос собранного приложения в рабочую среду: настройка сервера, базы данных, портов, переменных окружения. Сборка создаёт артефакт, а развёртывание делает его работающим для пользователей.",
+    s:"Установка и настройка системы в рабочей среде." },
+
+  { t:"deploy", q:"Зачем нужны отдельные профили dev и prod?",
+    o:["У окружений разные настройки: порт, база данных, уровень логирования и адреса",
+       "Чтобы увеличить размер проекта",
+       "Чтобы усложнить сборку",
+       "Это требование Maven, без него не соберётся"],
+    a:0,
+    w:"В dev удобно писать логи в консоль и использовать локальную БД, в prod — боевая БД, другой порт и минимум отладочной информации. Профили позволяют держать один код с разными конфигурациями.",
+    s:"Разные настройки для разработки и продакшена." },
+
+  { t:"deploy", q:"Что делает mvn package в режиме dev?",
+    o:["Собирает jar с dev-настройками (порт, БД, логирование)",
+       "Запускает сервер",
+       "Создаёт базу данных",
+       "Собирает клиентскую часть"],
+    a:0,
+    w:"Maven подставляет значения активного профиля, в том числе в application.properties. В результате в target появляется jar, настроенный на dev-среду. Для prod собирают отдельно с prod-профилем.",
+    s:"Собирает jar, настроенный на dev-окружение." },
+
+  { t:"deploy", q:"При сборке возникла ошибка из-за Lombok и Java 18. В чём причина и как исправить?",
+    o:["Версия Lombok слишком старая для нового JDK — нужно обновить Lombok или использовать JDK 17/11",
+       "Lombok несовместим с Maven вообще",
+       "Нужно удалить все аннотации Lombok",
+       "Нужно отключить интернет"],
+    a:0,
+    w:"Lombok работает как обработчик аннотаций и использует внутренние API компилятора, которые меняются между версиями JDK. Старая версия падает на Java 18. Решения: обновить Lombok до актуальной, понизить JDK до 17 или явно указать annotationProcessorPaths.",
+    s:"Старый Lombok не знает Java 18 — обновить Lombok или взять JDK 17." },
+
+  { t:"deploy", q:"Сервер не стартует: порт 8080 уже занят. Что делать?",
+    o:["Сменить порт через server.port или завершить процесс, занимающий 8080",
+       "Переустановить Java",
+       "Удалить папку target",
+       "Пересоздать базу данных"],
+    a:0,
+    w:"Порт может занимать другое приложение или зависший прошлый запуск. Варианты: указать server.port=8081 в application-dev.properties или найти процесс через netstat -ano и завершить taskkill. В лабе как раз добавляли server.port=8081.",
+    s:"Поменять server.port или убить процесс на 8080." },
+
+  { t:"deploy", q:"Где в Spring Boot задаётся порт сервера?",
+    o:["В application.properties или application-{profile}.properties, параметр server.port",
+       "В pom.xml",
+       "В package.json",
+       "В файле .gitignore"],
+    a:0,
+    w:"Spring Boot читает application.properties. Для профилей используют application-dev.properties и application-prod.properties. Активный профиль задаётся через spring.profiles.active или аргумент -Dspring.profiles.active=prod.",
+    s:"server.port в application-{profile}.properties." },
+
+  { t:"deploy", q:"Зачем нужен файл application-prod.properties?",
+    o:["В нём хранятся настройки продакшена: подключение к боевой БД, порт, логирование",
+       "В нём хранится исходный код",
+       "Он заменяет pom.xml",
+       "Он собирает клиент"],
+    a:0,
+    w:"Spring Boot автоматически подхватывает файл, соответствующий активному профилю. Prod-файл содержит боевые параметры и не должен попадать в публичный репозиторий с паролями — секреты передают через переменные окружения.",
+    s:"Настройки prod-профиля: БД, порт, логи." },
+
+  { t:"deploy", q:"Зачем в Angular-проекте нужен proxy.conf.json?",
+    o:["Dev-сервер перенаправляет запросы /api на backend, что обходит проблему CORS",
+       "Он минифицирует код",
+       "Он создаёт базу данных",
+       "Он запускает Java"],
+    a:0,
+    w:"Клиент на localhost:4200, сервер на 8080 — это разные origin, и браузер блокирует запросы. Прокси делает вид, что API находится на том же адресе, и перенаправляет запросы на backend. В production эту роль выполняет nginx.",
+    s:"Прокси с dev-сервера на backend, чтобы обойти CORS." },
+
+  { t:"deploy", q:"Что делает команда ng build --configuration production (или ng build --prod)?",
+    o:["Создаёт оптимизированную сборку клиента в папке dist: минификация, AOT, хеширование файлов",
+       "Запускает dev-сервер",
+       "Устанавливает зависимости",
+       "Создаёт базу данных"],
+    a:0,
+    w:"Production-сборка компилирует шаблоны заранее (AOT), сжимает код, удаляет отладочную информацию и добавляет хеши к именам файлов для кеширования. Результат лежит в dist/ и готов к выкладке на веб-сервер.",
+    s:"Оптимизированная сборка статики в dist." },
+
+  { t:"deploy", q:"Как правильно развернуть собранный Angular-клиент?",
+    o:["Выложить содержимое dist на nginx/Apache, настроить fallback на index.html и проксирование /api",
+       "Открыть index.html двойным кликом",
+       "Запустить npm start на сервере",
+       "Положить dist в папку src"],
+    a:0,
+    w:"Клиент — это статические файлы, их отдаёт веб-сервер. Для SPA нужен fallback: любой неизвестный путь отдаёт index.html, иначе перезагрузка на /users даст 404. Запросы /api проксируются на backend.",
+    s:"Статика из dist на nginx + fallback на index.html + прокси /api." },
+
+  { t:"deploy", q:"Что такое CORS и почему из-за него ломаются запросы?",
+    o:["Политика браузера, которая запрещает запросы к другому origin без разрешающих заголовков",
+       "Ошибка в Java-коде",
+       "Тип базы данных",
+       "Настройка Maven"],
+    a:0,
+    w:"Origin — это схема + домен + порт. Если клиент на 4200 обращается к 8080, браузер сначала спрашивает разрешение. Сервер должен ответить заголовками Access-Control-Allow-Origin. В разработке проще прокси, в проде — настроить CORS на сервере.",
+    s:"Браузер блокирует кросс-доменные запросы без разрешающих заголовков." },
+
+  { t:"deploy", q:"Чем сборка отличается от развёртывания?",
+    o:["Сборка создаёт артефакт, развёртывание размещает и настраивает его в целевой среде",
+       "Это синонимы",
+       "Сборка выполняется на сервере, развёртывание — локально",
+       "Развёртывание создаёт jar, сборка его запускает"],
+    a:0,
+    w:"mvn package и ng build — сборка: получаем jar и dist. Развёртывание — это копирование на сервер, настройка БД, портов, nginx и запуск. Одно без другого не даёт работающей системы.",
+    s:"Сборка делает артефакт, развёртывание — запускает его в среде." },
+
+  { t:"deploy", q:"Что нужно проверить сразу после развёртывания?",
+    o:["Доступность приложения, health-check, логи, подключение к БД и занятые порты",
+       "Только цвет интерфейса",
+       "Только количество коммитов",
+       "Ничего, если сборка прошла"],
+    a:0,
+    w:"Успешная сборка не гарантирует запуск. Проверяют: открывается ли страница, отвечает ли health-endpoint, нет ли ошибок в логах, доступна ли БД и не конфликтуют ли порты. Это базовая проверка после деплоя.",
+    s:"Доступность, health-check, логи, БД, порты." },
+
+  /* ================= ЗАЩИТА ================= */
+  { t:"common", q:"Как доказать преподавателю, что профили действительно работают?",
+    o:["Собрать с -Pfile_log, запустить и показать файл logs/myapp.log, затем собрать без профиля и показать вывод в консоль",
+       "Показать скриншот pom.xml",
+       "Сказать, что работает",
+       "Показать количество скачанных зависимостей"],
+    a:0,
+    w:"Доказательство — разное поведение при разных профилях. С profile file_log лог уходит в logs/myapp.log, без него — в консоль. Достаточно запустить оба варианта и показать результат. Это отвечает на вопрос «а как ты проверил?».",
+    s:"Показать лог в файле с -Pfile_log и в консоли без него." },
+
+  { t:"common", q:"Логи не пишутся в файл. Какая причина наиболее вероятна?",
+    o:["Не активирован профиль file_log, либо неверный appender-name, либо не включён filtering ресурсов",
+       "В Java нет поддержки файлов",
+       "Log4j2 не умеет писать в файл",
+       "Нужно переустановить Windows"],
+    a:0,
+    w:"Сначала проверяют, какой профиль активен и подставился ли appender-name в конфиг внутри target/classes/log4j2.xml. Потом — права на папку logs и настройки RollingFile. Чаще всего забывают filtering или -Pfile_log.",
+    s:"Проверить профиль, подстановку appender-name и filtering." },
+
+  { t:"common", q:"Что такое артефакт в Maven?",
+    o:["Собранный файл (jar, war) с координатами groupId, artifactId и version",
+       "Исходный код проекта",
+       "Файл настроек IDE",
+       "Комментарий в коде"],
+    a:0,
+    w:"Артефакт — результат сборки, который можно опубликовать и использовать. Его однозначно определяют координаты: например, by.vstu:app:1.0. Именно артефакты хранятся в репозитории и указываются в зависимостях.",
+    s:"Собранный jar/war с координатами groupId:artifactId:version." },
+
+  { t:"common", q:"Зачем в лабораторной работе по Maven нужен Git и .gitignore?",
+    o:["Git хранит историю версий, а .gitignore не даёт коммитить target/, логи и файлы IDE",
+       "Git нужен для компиляции Java",
+       "Без Git Maven не работает",
+       "Чтобы ускорить сборку"],
+    a:0,
+    w:"Репозиторий показывает историю изменений и позволяет сдавать работу по ссылке. .gitignore защищает от мусора: результаты сборки, локальные настройки IDE и логи. Это стандартная практика для любого проекта.",
+    s:"История версий + не коммитим мусор сборки и IDE." },
+
+  { t:"common", q:"Что из перечисленного лучше всего улучшить в лабораторной работе?",
+    o:["Вынести пароли и адреса БД в переменные окружения, добавить тесты и описать запуск в README",
+       "Увеличить количество классов",
+       "Убрать все комментарии",
+       "Сделать все поля public"],
+    a:0,
+    w:"Секреты в репозитории — частая проблема. Правильно: пароли в переменных окружения, конфиги без чувствительных данных, README с командами сборки и запуска, хотя бы несколько тестов. Это показывает инженерную зрелость.",
+    s:"Секреты — в env, тесты и README с инструкцией запуска." }
+];
+
+DATA.forEach((d,i)=>d.id=i);
+
+/* ---------- state ---------- */
+let state = { topics:new Set(Object.keys(TOPICS)), count:10, items:[], idx:0, chosen:[], locked:false };
+const $ = id => document.getElementById(id);
+const STORE_KEY = "labsQuizBest_v1";
+
+/* ---------- helpers ---------- */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function makeItem(base){
+  const opts = base.o.map((text,i)=>({text, ok:i===base.a}));
+  shuffle(opts);
+  return { id:base.id, t:base.t, q:base.q, options:opts.map(o=>o.text), correct:opts.findIndex(o=>o.ok), w:base.w, s:base.s };
+}
+
+function buildItems(pool, count){
+  let arr = shuffle([...pool]);
+  if(count > 0 && count < arr.length) arr = arr.slice(0, count);
+  return arr.map(makeItem);
+}
+
+/* ---------- start screen ---------- */
+function renderChips(){
+  const box = $("chips");
+  box.innerHTML = "";
+  Object.entries(TOPICS).forEach(([key, val])=>{
+    const n = DATA.filter(d=>d.t===key).length;
+    const el = document.createElement("button");
+    el.className = "chip" + (state.topics.has(key) ? " on" : "");
+    el.innerHTML = `<span>${val.name}</span><span class="n">${n}</span>`;
+    el.onclick = ()=>{
+      if(state.topics.has(key)){
+        if(state.topics.size===1) return; // не даём снять последнюю
+        state.topics.delete(key);
+      } else state.topics.add(key);
+      renderChips();
+    };
+    box.appendChild(el);
+  });
+}
+
+function updateBest(){
+  const best = localStorage.getItem(STORE_KEY);
+  $("bestLine").textContent = best ? `Лучший результат: ${best}` : "";
+}
+
+/* ---------- quiz ---------- */
+function startQuiz(items){
+  state.items = items;
+  state.idx = 0;
+  state.chosen = [];
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const item = state.items[state.idx];
+  state.locked = false;
+
+  $("qCounter").textContent = `Вопрос ${state.idx+1} из ${state.items.length}`;
+  const okCount = state.chosen.filter(c=>c.ok).length;
+  $("qScore").textContent = `✓ ${okCount}`;
+  $("progressBar").style.width = `${(state.idx/state.items.length)*100}%`;
+  $("qTopic").textContent = TOPICS[item.t].name;
+  $("qText").textContent = item.q;
+
+  const box = $("opts");
+  box.innerHTML = "";
+  item.options.forEach((text, i)=>{
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.innerHTML = `<span class="k">${i+1}</span><span>${text}</span>`;
+    btn.onclick = ()=> choose(i);
+    box.appendChild(btn);
+  });
+
+  $("whyBox").classList.add("hidden");
+  $("nextBtn").classList.add("hidden");
+}
+
+function choose(i){
+  if(state.locked) return;
+  state.locked = true;
+
+  const item = state.items[state.idx];
+  const isOk = i === item.correct;
+  state.chosen.push({ id:item.id, t:item.t, ok:isOk, chosen:i });
+
+  const btns = [...document.querySelectorAll(".opt")];
+  btns.forEach((b, idx)=>{
+    b.classList.add("locked");
+    if(idx === item.correct) b.classList.add("correct");
+    else if(idx === i) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  $("qScore").textContent = `✓ ${state.chosen.filter(c=>c.ok).length}`;
+
+  const box = $("whyBox");
+  box.className = "why " + (isOk ? "ok" : "bad");
+  const head = isOk ? "✅ Верно!" : `❌ Неверно. Правильный ответ: «${item.options[item.correct]}»`;
+  box.innerHTML = `<div class="head">${head}</div>
+    <div>${item.w}</div>
+    ${item.s ? `<div class="short"><b>Коротко для ответа:</b> ${item.s}</div>` : ""}`;
+  box.classList.remove("hidden");
+
+  const next = $("nextBtn");
+  next.textContent = state.idx === state.items.length - 1 ? "Показать результат →" : "Дальше →";
+  next.classList.remove("hidden");
+}
+
+function next(){
+  if(!state.locked) return;
+  if(state.idx < state.items.length - 1){
+    state.idx++;
+    renderQuestion();
+  } else {
+    finish();
+  }
+}
+
+/* ---------- results ---------- */
+function finish(){
+  $("quizScreen").classList.add("hidden");
+  $("resultScreen").classList.remove("hidden");
+
+  const total = state.chosen.length;
+  const ok = state.chosen.filter(c=>c.ok).length;
+  const pct = Math.round(ok/total*100);
+
+  $("scoreBig").innerHTML = `${pct}% <small>${ok} из ${total}</small>`;
+
+  let verdict;
+  if(pct >= 90) verdict = "Отлично! Ты готов к защите — можешь объяснить не только «что», но и «почему».";
+  else if(pct >= 75) verdict = "Хорошо. Осталось добить пару тем — посмотри разбор ошибок ниже.";
+  else if(pct >= 55) verdict = "Нормально, но есть пробелы. Прочитай объяснения к ошибкам и пройди ещё раз.";
+  else verdict = "Пока слабовато. Начни с шпаргалки, потом пройди тест заново по темам.";
+  $("verdict").textContent = verdict;
+
+  // per-topic table
+  const rows = {};
+  state.chosen.forEach(c=>{
+    if(!rows[c.t]) rows[c.t] = {ok:0, all:0};
+    rows[c.t].all++;
+    if(c.ok) rows[c.t].ok++;
+  });
+  let html = "<tr><th>Тема</th><th></th><th>Результат</th></tr>";
+  Object.entries(rows).forEach(([t, r])=>{
+    const p = Math.round(r.ok/r.all*100);
+    html += `<tr>
+      <td>${TOPICS[t].name}</td>
+      <td><div class="bar"><div style="width:${p}%"></div></div></td>
+      <td>${r.ok}/${r.all}</td>
+    </tr>`;
+  });
+  $("topicTable").innerHTML = html;
+
+  // mistakes
+  const wrong = state.chosen.filter(c=>!c.ok);
+  const wrap = $("mistakesWrap");
+  if(wrong.length){
+    wrap.innerHTML = `<h3 style="margin:22px 0 10px;font-size:1rem">Разбор ошибок (${wrong.length})</h3>
+      <div class="mistakes">` + wrong.map(c=>{
+        const d = DATA[c.id];
+        return `<div class="mistake">
+          <div class="mq">${d.q}</div>
+          <div class="ma">Твой ответ: ${d.o[c.chosen]}</div>
+          <div class="mc">Правильно: ${d.o[d.a]}</div>
+          <div class="mw">${d.w}</div>
+        </div>`;
+      }).join("") + `</div>`;
+    $("wrongBtn").classList.remove("hidden");
+  } else {
+    wrap.innerHTML = `<div class="why ok" style="margin-top:18px"><div class="head">✅ Ни одной ошибки!</div><div>Можно смело идти на защиту.</div></div>`;
+    $("wrongBtn").classList.add("hidden");
+  }
+
+  // best score
+  const bestRaw = localStorage.getItem(STORE_KEY);
+  const bestPct = bestRaw ? parseInt(bestRaw, 10) : -1;
+  if(pct > bestPct){
+    localStorage.setItem(STORE_KEY, pct + "%");
+    updateBest();
+  }
+}
+
+/* ---------- events ---------- */
+$("startBtn").onclick = ()=>{
+  const pool = DATA.filter(d=>state.topics.has(d.t));
+  if(!pool.length) return;
+  startQuiz(buildItems(pool, state.count));
+};
+
+$("nextBtn").onclick = next;
+
+$("againBtn").onclick = ()=>{
+  const pool = DATA.filter(d=>state.topics.has(d.t));
+  startQuiz(buildItems(pool, state.count));
+};
+
+$("wrongBtn").onclick = ()=>{
+  const ids = state.chosen.filter(c=>!c.ok).map(c=>c.id);
+  const pool = DATA.filter(d=>ids.includes(d.id));
+  startQuiz(pool.map(makeItem));
+};
+
+$("homeBtn").onclick = ()=>{
+  $("resultScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  updateBest();
+};
+
+document.querySelectorAll("#countSeg button").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("#countSeg button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    state.count = parseInt(b.dataset.c, 10);
+  };
+});
+
+document.addEventListener("keydown", e=>{
+  if(!$("quizScreen").classList.contains("hidden")){
+    if(["1","2","3","4"].includes(e.key)){
+      const i = parseInt(e.key,10)-1;
+      const btns = document.querySelectorAll(".opt");
+      if(btns[i] && !state.locked) choose(i);
+    }
+    if((e.key === "Enter" || e.key === " ") && state.locked){
+      e.preventDefault();
+      next();
+    }
+  }
+});
+
+/* ---------- cheat sheet ---------- */
+$("cheatBtn").onclick = ()=> $("cheatOverlay").classList.remove("hidden");
+$("cheatClose").onclick = ()=> $("cheatOverlay").classList.add("hidden");
+$("cheatOverlay").onclick = e=>{ if(e.target === $("cheatOverlay")) $("cheatOverlay").classList.add("hidden"); };
+document.addEventListener("keydown", e=>{ if(e.key === "Escape") $("cheatOverlay").classList.add("hidden"); });
+
+/* ---------- init ---------- */
+renderChips();
+updateBest();
+</script>
+</body>
+</html>
